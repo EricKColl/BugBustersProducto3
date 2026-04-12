@@ -1,5 +1,10 @@
 package bugbusters.modelo;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("ESTANDAR")
 public class ClienteEstandar extends Cliente {
 
     public ClienteEstandar() {
@@ -16,6 +21,6 @@ public class ClienteEstandar extends Cliente {
 
     @Override
     public String getTipoCliente() {
-        return "ESTÁNDAR";
+        return "ESTANDAR";
     }
 }

@@ -1,23 +1,23 @@
 package bugbusters.modelo.factory;
 
 import bugbusters.modelo.dao.ArticuloDAO;
-import bugbusters.modelo.dao.ArticuloDAOMySQL;
+import bugbusters.modelo.dao.ArticuloDAOJPA;
 import bugbusters.modelo.dao.ClienteDAO;
-import bugbusters.modelo.dao.ClienteDAOMySQL;
+import bugbusters.modelo.dao.ClienteDAOJPA;
 import bugbusters.modelo.dao.PedidoDAO;
-import bugbusters.modelo.dao.PedidoDAOMySQL;
+import bugbusters.modelo.dao.PedidoDAOJPA;
 
 public class DAOFactory {
 
     public static ClienteDAO getClienteDAO() {
-        return new ClienteDAOMySQL();
+        return new ClienteDAOJPA();
     }
 
     public static ArticuloDAO getArticuloDAO() {
-        return new ArticuloDAOMySQL();
+        return new ArticuloDAOJPA();
     }
 
     public static PedidoDAO getPedidoDAO() {
-        return new PedidoDAOMySQL();
+        return new PedidoDAOJPA();
     }
 }
