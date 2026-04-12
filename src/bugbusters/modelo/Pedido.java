@@ -1,14 +1,41 @@
 package bugbusters.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "pedidos")
 public class Pedido {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_pedido")
     private int idPedido;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_cliente", nullable = false)
     private Cliente cliente;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_articulo", nullable = false)
     private Articulo articulo;
+
+    @Column(name = "cantidad", nullable = false)
     private int cantidad;
+
+    @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
+
+    @Column(name = "estado", nullable = false)
     private String estado;
 
     public Pedido() {
@@ -87,10 +114,10 @@ public class Pedido {
     public String toString() {
         return "Pedido{" +
                 "idPedido=" + idPedido +
-                ", cliente=" + cliente.getEmail() +
-                ", articulo=" + articulo.getCodigo() +
+                ", cliente=" + (cliente != null ? cliente.getEmail() : "null") +
+                ", articulo=" + (articulo != null ? articulo.getCodigo() : "null") +
                 ", cantidad=" + cantidad +
-                ", estado=" + estado +
+                ", estado='" + estado + '\'' +
                 ", fechaHora=" + fechaHora +
                 '}';
     }

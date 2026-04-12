@@ -1,16 +1,18 @@
 package bugbusters.vista;
 
-import bugbusters.modelo.*;
-import bugbusters.modelo.dao.*;
-import bugbusters.modelo.factory.DAOFactory;
+import bugbusters.controlador.TiendaControlador;
+import bugbusters.modelo.Articulo;
+import bugbusters.modelo.Cliente;
+import bugbusters.modelo.Pedido;
+import bugbusters.modelo.util.JPAUtil;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Main {
 
-    // 🎨 COLORES ANSI
     public static final String RESET = "\u001B[0m";
     public static final String AZUL = "\u001B[34m";
     public static final String VERDE = "\u001B[32m";
@@ -20,43 +22,53 @@ public class Main {
 
     public static void main(String[] args) {
 
-        Scanner sc = new Scanner(System.in);
+        configurarLogsHibernate();
 
-        ClienteDAO clienteDAO = DAOFactory.getClienteDAO();
-        ArticuloDAO articuloDAO = DAOFactory.getArticuloDAO();
-        PedidoDAO pedidoDAO = DAOFactory.getPedidoDAO();
+        Scanner sc = new Scanner(System.in);
+        TiendaControlador controlador = new TiendaControlador();
+
+        try {
+            JPAUtil.getEntityManager().close();
+        } catch (Exception e) {
+            System.out.println(ROJO + "❌ Error al inicializar JPA: " + e.getMessage() + RESET);
+        }
 
         int opcion;
 
-        do {
-            mostrarTitulo();
-            mostrarMenu();
+        try {
+            do {
+                mostrarTitulo();
+                mostrarMenu();
 
-            System.out.print(CYAN + "Selecciona una opción: " + RESET);
-            opcion = sc.nextInt();
-            sc.nextLine();
+                System.out.print(CYAN + "Selecciona una opción: " + RESET);
+                opcion = sc.nextInt();
+                sc.nextLine();
 
-            switch (opcion) {
+                switch (opcion) {
+                    case 1 -> insertarCliente(sc, controlador);
+                    case 2 -> insertarArticulo(sc, controlador);
+                    case 3 -> insertarPedido(sc, controlador);
+                    case 4 -> mostrarClientes(controlador);
+                    case 5 -> mostrarArticulos(controlador);
+                    case 6 -> mostrarPedidos(controlador);
+                    case 7 -> marcarPedidoEnviado(sc, controlador);
+                    case 0 -> System.out.println(VERDE + "\n✔ Saliendo del sistema..." + RESET);
+                    default -> System.out.println(ROJO + "❌ Opción inválida" + RESET);
+                }
 
-                case 1 -> insertarCliente(sc, clienteDAO);
-                case 2 -> insertarArticulo(sc, articuloDAO);
-                case 3 -> insertarPedido(sc, clienteDAO, articuloDAO, pedidoDAO);
-                case 4 -> mostrarClientes(clienteDAO);
-                case 5 -> mostrarArticulos(articuloDAO);
-                case 6 -> mostrarPedidos(pedidoDAO);
-                case 7 -> marcarPedidoEnviado(sc, pedidoDAO);
+            } while (opcion != 0);
 
-                case 0 -> System.out.println(VERDE + "\n✔ Saliendo del sistema..." + RESET);
-
-                default -> System.out.println(ROJO + "❌ Opción inválida" + RESET);
-            }
-
-        } while (opcion != 0);
-
-        sc.close();
+        } finally {
+            sc.close();
+            JPAUtil.cerrar();
+        }
     }
 
-    // ================= UI =================
+    private static void configurarLogsHibernate() {
+        Logger.getLogger("org.hibernate").setLevel(Level.SEVERE);
+        Logger.getLogger("org.jboss").setLevel(Level.SEVERE);
+        Logger.getLogger("jakarta.persistence").setLevel(Level.SEVERE);
+    }
 
     private static void mostrarTitulo() {
         System.out.println(AZUL + "\n==========================================");
@@ -81,9 +93,7 @@ public class Main {
                 """ + RESET);
     }
 
-    // ================= FUNCIONES =================
-
-    private static void insertarCliente(Scanner sc, ClienteDAO dao) {
+    private static void insertarCliente(Scanner sc, TiendaControlador controlador) {
         System.out.println(CYAN + "\n--- NUEVO CLIENTE ---" + RESET);
 
         System.out.print("Email: ");
@@ -98,12 +108,19 @@ public class Main {
         System.out.print("NIF: ");
         String nif = sc.nextLine();
 
-        dao.insertar(new ClienteEstandar(0, email, nombre, domicilio, nif));
+        System.out.print("Tipo de cliente (ESTANDAR/PREMIUM): ");
+        String tipoCliente = sc.nextLine();
 
-        System.out.println(VERDE + "✔ Cliente insertado correctamente\n" + RESET);
+        boolean insertado = controlador.insertarCliente(email, nombre, domicilio, nif, tipoCliente);
+
+        if (insertado) {
+            System.out.println(VERDE + "✔ Cliente insertado correctamente\n" + RESET);
+        } else {
+            System.out.println(ROJO + "❌ No se ha podido insertar el cliente\n" + RESET);
+        }
     }
 
-    private static void insertarArticulo(Scanner sc, ArticuloDAO dao) {
+    private static void insertarArticulo(Scanner sc, TiendaControlador controlador) {
         System.out.println(CYAN + "\n--- NUEVO ARTÍCULO ---" + RESET);
 
         System.out.print("Código: ");
@@ -122,15 +139,19 @@ public class Main {
         int tiempo = sc.nextInt();
         sc.nextLine();
 
-        dao.insertar(new Articulo(0, codigo, descripcion, precio, envio, tiempo));
+        boolean insertado = controlador.insertarArticulo(codigo, descripcion, precio, envio, tiempo);
 
-        System.out.println(VERDE + "✔ Artículo insertado correctamente\n" + RESET);
+        if (insertado) {
+            System.out.println(VERDE + "✔ Artículo insertado correctamente\n" + RESET);
+        } else {
+            System.out.println(ROJO + "❌ No se ha podido insertar el artículo\n" + RESET);
+        }
     }
 
-    private static void insertarPedido(Scanner sc, ClienteDAO cDAO, ArticuloDAO aDAO, PedidoDAO pDAO) {
+    private static void insertarPedido(Scanner sc, TiendaControlador controlador) {
 
-        List<Cliente> clientes = cDAO.obtenerTodos();
-        List<Articulo> articulos = aDAO.obtenerTodos();
+        List<Cliente> clientes = controlador.obtenerClientes();
+        List<Articulo> articulos = controlador.obtenerArticulos();
 
         if (clientes.isEmpty() || articulos.isEmpty()) {
             System.out.println(ROJO + "❌ No hay clientes o artículos" + RESET);
@@ -153,21 +174,17 @@ public class Main {
         int cantidad = sc.nextInt();
         sc.nextLine();
 
-        Cliente cliente = clientes.stream().filter(c -> c.getIdCliente() == idCliente).findFirst().orElse(null);
-        Articulo articulo = articulos.stream().filter(a -> a.getIdArticulo() == idArticulo).findFirst().orElse(null);
+        boolean insertado = controlador.insertarPedido(idCliente, idArticulo, cantidad);
 
-        if (cliente == null || articulo == null) {
-            System.out.println(ROJO + "❌ Datos incorrectos" + RESET);
-            return;
+        if (insertado) {
+            System.out.println(VERDE + "✔ Pedido creado correctamente\n" + RESET);
+        } else {
+            System.out.println(ROJO + "❌ No se ha podido crear el pedido\n" + RESET);
         }
-
-        pDAO.insertar(new Pedido(0, cliente, articulo, cantidad, LocalDateTime.now()));
-
-        System.out.println(VERDE + "✔ Pedido creado correctamente\n" + RESET);
     }
 
-    private static void mostrarClientes(ClienteDAO dao) {
-        List<Cliente> clientes = dao.obtenerTodos();
+    private static void mostrarClientes(TiendaControlador controlador) {
+        List<Cliente> clientes = controlador.obtenerClientes();
 
         System.out.println(CYAN + "\n══════════ CLIENTES ══════════" + RESET);
 
@@ -183,8 +200,8 @@ public class Main {
         }
     }
 
-    private static void mostrarArticulos(ArticuloDAO dao) {
-        List<Articulo> articulos = dao.obtenerTodos();
+    private static void mostrarArticulos(TiendaControlador controlador) {
+        List<Articulo> articulos = controlador.obtenerArticulos();
 
         System.out.println(CYAN + "\n══════════ ARTÍCULOS ══════════" + RESET);
 
@@ -200,46 +217,37 @@ public class Main {
         }
     }
 
-    private static void mostrarPedidos(PedidoDAO dao) {
-        List<Pedido> pedidos = dao.obtenerTodos();
+    private static void mostrarPedidos(TiendaControlador controlador) {
+        List<Pedido> pedidos = controlador.obtenerPedidos();
 
         System.out.println(CYAN + "\n══════════ PEDIDOS ══════════" + RESET);
 
         for (Pedido p : pedidos) {
             System.out.println(AMARILLO + "┌──────────────────────────────┐" + RESET);
-
             System.out.printf(" ID pedido        : %d%n", p.getIdPedido());
             System.out.printf(" Cliente          : %s%n", p.getCliente().getEmail());
             System.out.printf(" Artículo         : %s%n", p.getArticulo().getCodigo());
             System.out.printf(" Cantidad         : %d%n", p.getCantidad());
-
             System.out.printf(" Fecha            : %s%n", p.getFechaHora().toLocalDate());
             System.out.printf(" Hora             : %s%n", p.getFechaHora().toLocalTime().withNano(0));
-
             System.out.printf(" Estado           : %s%n", p.getEstado());
-
             System.out.println(AMARILLO + "└──────────────────────────────┘" + RESET);
         }
     }
 
-    private static void marcarPedidoEnviado(Scanner sc, PedidoDAO dao) {
-
+    private static void marcarPedidoEnviado(Scanner sc, TiendaControlador controlador) {
         System.out.println(CYAN + "\n--- MARCAR PEDIDO COMO ENVIADO ---" + RESET);
 
         System.out.print("Introduce ID del pedido: ");
         int id = sc.nextInt();
         sc.nextLine();
 
-        Pedido pedido = dao.buscarPorId(id);
+        boolean actualizado = controlador.marcarPedidoEnviado(id);
 
-        if (pedido == null) {
-            System.out.println(ROJO + "❌ Pedido no encontrado" + RESET);
-            return;
+        if (actualizado) {
+            System.out.println(VERDE + "✔ Pedido marcado como ENVIADO\n" + RESET);
+        } else {
+            System.out.println(ROJO + "❌ Pedido no encontrado\n" + RESET);
         }
-
-        pedido.setEstado("ENVIADO");
-        dao.actualizar(pedido);
-
-        System.out.println(VERDE + "✔ Pedido marcado como ENVIADO\n" + RESET);
     }
 }

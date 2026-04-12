@@ -1,11 +1,37 @@
 package bugbusters.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "clientes")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_cliente", discriminatorType = DiscriminatorType.STRING)
 public abstract class Cliente {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_cliente")
     private int idCliente;
+
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
+
+    @Column(name = "nombre", nullable = false)
     private String nombre;
+
+    @Column(name = "domicilio", nullable = false)
     private String domicilio;
+
+    @Column(name = "nif", nullable = false, unique = true)
     private String nif;
 
     public Cliente() {
